@@ -147,7 +147,14 @@ where
     S: AsyncWrite + Unpin,
 {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        self.with_context(|ctx, stream| stream.poll_write(ctx, buf))
+        let n = self.with_context(|ctx, stream| stream.poll_write(ctx, buf))?;
+
+        #[cfg(target_os = "macos")]
+        {
+            self.flush()?;
+        }
+
+        Ok(n)
     }
 
     fn flush(&mut self) -> io::Result<()> {
